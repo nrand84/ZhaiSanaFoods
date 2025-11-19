@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZhaiSana Foods - Homemade Halal Food</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .cart-badge-anim {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 flex flex-col min-h-screen relative font-sans text-slate-800" x-data="zhaisanaApp()" x-cloak>
+    
+    <!-- HEADER -->
+    <header class="bg-white shadow-sm sticky top-0 z-40 border-b border-slate-200">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                
+                <!-- Logo -->
+                <div class="flex items-center space-x-3 cursor-pointer group" @click="scrollToSection('hero')">
+                    <svg class="w-10 h-10 transition-transform transform group-hover:scale-105 duration-300" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" stroke="#15803d" stroke-width="2" fill="#f0fdf4"/>
+                        <path d="M20 65 C20 40 35 25 50 25 C65 25 80 40 80 65" stroke="#16a34a" stroke-width="3" fill="none"/>
+                        <rect x="15" y="65" width="70" height="5" rx="2.5" fill="#16a34a"/>
+                        <path d="M50 25 Q65 5 70 20 C75 35 60 45 50 55 C40 45 25 35 30 20 Q35 5 50 25" fill="#4ade80" stroke="#15803d" stroke-width="1.5" opacity="0.8"/>
+                        <circle cx="50" cy="22" r="4" fill="#15803d"/>
+                    </svg>
+                    <div class="leading-tight">
+                        <h1 class="text-xl font-bold tracking-tight text-green-800">ZhaiSana<span class="text-orange-500">Foods</span></h1>
+                        <p class="text-[10px] font-bold uppercase text-slate-400 tracking-widest">Homemade Halal</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Nav -->
+                <nav class="hidden lg:flex items-center space-x-6 font-semibold text-slate-600 text-sm">
+                    <template x-for="item in navItems">
+                        <button @click="scrollToSection(item.id)" 
+                                class="hover:text-green-700 px-2 py-1 uppercase tracking-wide transition">
+                            <span x-text="item.label[lang]"></span>
+                        </button>
+                    </template>
+                </nav>
+                
+                <!-- Controls -->
+                <div class="flex items-center space-x-3">
+                    <button @click="lang = lang === 'en' ? 'ru' : 'en'"
+                        class="px-3 py-1.5 border border-slate-200 rounded-md font-medium text-xs hover:bg-slate-50 transition text-slate-600">
+                        <span x-text="lang === 'en' ? '🇺🇸 EN' : '🇷🇺 RU'"></span>
+                    </button>
+                    
+                    <!-- Cart Trigger Button -->
+                    <button 
+                        @click="showCart = !showCart"
+                        class="relative group px-5 py-2 bg-green-700 text-white rounded-full font-bold hover:bg-green-800 transition shadow-md flex items-center gap-2 text-sm transform active:scale-95">
+                        <span>🛒</span>
+                        <span class="hidden md:inline" x-text="content[lang].cart"></span>
+                        <div x-show="cartItemCount > 0" 
+                             class="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center border-2 border-white shadow-sm cart-badge-anim"
+                             x-text="cartItemCount">
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section id="hero" class="bg-gradient-to-b from-green-50 to-white py-16 text-center px-4">
+        <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-4 leading-tight" x-text="content[lang].heroTitle"></h2>
+        <p class="text-lg text-slate-600 mb-8 max-w-2xl mx-auto" x-text="content[lang].heroSubtitle"></p>
+        <button @click="scrollToSection('products')" class="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full font-bold text-base shadow-lg transition transform hover:scale-105">
+            <span x-text="content[lang].shopNow"></span>
+        </button>
+    </section>
+
+    <!-- PRODUCTS GRID -->
+    <section id="products" class="container mx-auto px-4 py-10">
+        
+        <!-- Category: Frozen -->
+        <div class="mb-12">
+            <div class="flex items-center gap-3 mb-6 pb-2 border-b border-green-100">
+                <span class="text-2xl">❄️</span>
+                <h3 class="text-2xl font-bold text-slate-800" x-text="content[lang].frozenTitle"></h3>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <template x-for="product in products.frozen" :key="product.id">
+                    <!-- Product Card -->
+                    <div class="relative rounded-xl p-5 flex flex-col justify-between h-full transition-all duration-200"
+                         :class="getItemQuantity(product.id) > 0 
+                            ? 'bg-green-50 ring-2 ring-green-500 shadow-lg transform -translate-y-1' 
+                            : 'bg-white shadow-sm border border-slate-100 hover:shadow-md'">
+                        
+                        <!-- Active Badge -->
+                        <div x-show="getItemQuantity(product.id) > 0" 
+                             class="absolute -top-3 -right-3 bg-green-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow z-10 border-2 border-white">
+                            <span x-text="getItemQuantity(product.id)"></span> selected
+                        </div>
+
+                        <div class="text-center mb-3">
+                            <div class="text-6xl mb-3" x-text="product.emoji"></div>
+                            <h4 class="text-lg font-bold text-slate-900 leading-tight mb-1" x-text="content[lang].products[product.id].name"></h4>
+                            <p class="text-xs text-slate-500" x-text="content[lang].products[product.id].description"></p>
+                        </div>
+                        
+                        <div class="mt-auto">
+                            <div class="text-center mb-3">
+                                <span class="text-xl font-bold text-slate-900">$<span x-text="product.price"></span></span>
+                                <span class="text-xs text-slate-500 font-medium" x-text="'/ ' + product.unit"></span>
+                            </div>
+
+                            <!-- ACTION BUTTONS -->
+                            <button x-show="getItemQuantity(product.id) === 0"
+                                @click="addToCart(product)"
+                                class="w-full py-2.5 bg-white border border-green-600 text-green-700 rounded-lg font-semibold text-sm hover:bg-green-600 hover:text-white transition-colors">
+                                <span x-text="content[lang].addToCart"></span>
+                            </button>
+
+                            <div x-show="getItemQuantity(product.id) > 0" 
+                                 class="flex items-center justify-between bg-white border border-green-200 rounded-lg p-1 shadow-sm">
+                                <button @click="updateQuantity(product.id, -1)" class="w-8 h-8 flex items-center justify-center text-lg font-bold text-green-700 hover:bg-green-50 rounded transition">−</button>
+                                <div class="font-bold text-base w-8 text-center text-slate-900" x-text="getItemQuantity(product.id)"></div>
+                                <button @click="addToCart(product)" class="w-8 h-8 flex items-center justify-center text-lg font-bold text-white bg-green-600 hover:bg-green-700 rounded transition">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Category: Cooked -->
+        <div id="cooked">
+            <div class="flex items-center gap-3 mb-6 pb-2 border-b border-orange-100">
+                <span class="text-2xl">🔥</span>
+                <h3 class="text-2xl font-bold text-slate-800" x-text="content[lang].cookedTitle"></h3>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <template x-for="product in products.cooked" :key="product.id">
+                    <div class="relative rounded-xl p-5 flex flex-col justify-between h-full transition-all duration-200"
+                         :class="getItemQuantity(product.id) > 0 
+                            ? 'bg-orange-50 ring-2 ring-orange-500 shadow-lg transform -translate-y-1' 
+                            : 'bg-white shadow-sm border border-slate-100 hover:shadow-md'">
+                        
+                        <div class="absolute top-3 right-3">
+                            <span class="bg-orange-100 text-orange-800 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wide">Hot</span>
+                        </div>
+
+                        <div x-show="getItemQuantity(product.id) > 0" 
+                             class="absolute -top-3 -right-3 bg-orange-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow z-10 border-2 border-white">
+                            <span x-text="getItemQuantity(product.id)"></span> selected
+                        </div>
+
+                        <div class="text-center mb-3">
+                            <div class="text-6xl mb-3" x-text="product.emoji"></div>
+                            <h4 class="text-lg font-bold text-slate-900 leading-tight mb-1" x-text="content[lang].products[product.id].name"></h4>
+                            <p class="text-xs text-slate-500" x-text="content[lang].products[product.id].description"></p>
+                        </div>
+
+                        <div class="mt-auto">
+                            <div class="text-center mb-3">
+                                <span class="text-xl font-bold text-slate-900">$<span x-text="product.price"></span></span>
+                                <span class="text-xs text-slate-500 font-medium" x-text="'/ ' + product.unit"></span>
+                            </div>
+
+                            <button x-show="getItemQuantity(product.id) === 0"
+                                @click="addToCart(product)"
+                                class="w-full py-2.5 bg-white border border-orange-500 text-orange-600 rounded-lg font-semibold text-sm hover:bg-orange-500 hover:text-white transition-colors">
+                                <span x-text="content[lang].addToCart"></span>
+                            </button>
+
+                            <div x-show="getItemQuantity(product.id) > 0" 
+                                 class="flex items-center justify-between bg-white border border-orange-200 rounded-lg p-1 shadow-sm">
+                                <button @click="updateQuantity(product.id, -1)" class="w-8 h-8 flex items-center justify-center text-lg font-bold text-orange-700 hover:bg-orange-50 rounded transition">−</button>
+                                <div class="font-bold text-base w-8 text-center text-slate-900" x-text="getItemQuantity(product.id)"></div>
+                                <button @click="addToCart(product)" class="w-8 h-8 flex items-center justify-center text-lg font-bold text-white bg-orange-500 hover:bg-orange-600 rounded transition">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </section>
+
+    <!-- DELIVERY INFO -->
+    <section id="delivery" class="bg-slate-100 py-12">
+        <div class="container mx-auto px-4">
+            <h3 class="text-2xl font-bold text-center text-slate-800 mb-8" x-text="content[lang].deliveryTitle"></h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                <div class="bg-white p-6 rounded-xl shadow-sm text-center border border-slate-200">
+                    <div class="text-4xl mb-3">📦</div>
+                    <h4 class="font-bold text-base mb-1" x-text="content[lang].freeDelivery"></h4>
+                    <p class="text-sm text-slate-500" x-text="content[lang].freeDeliveryDetails"></p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm text-center border border-slate-200">
+                    <div class="text-4xl mb-3">🚗</div>
+                    <h4 class="font-bold text-base mb-1" x-text="content[lang].paidDelivery"></h4>
+                    <p class="text-sm text-slate-500" x-text="content[lang].paidDeliveryDetails"></p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm text-center border border-slate-200">
+                    <div class="text-4xl mb-3">⏰</div>
+                    <h4 class="font-bold text-base mb-1" x-text="content[lang].deliveryTime"></h4>
+                    <p class="text-sm text-slate-500" x-text="content[lang].deliveryTimeDetails"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ABOUT SECTION -->
+    <section id="about" class="py-12 container mx-auto px-4">
+        <div class="bg-green-900 rounded-2xl p-8 text-white text-center md:text-left flex flex-col md:flex-row items-center gap-8 shadow-lg">
+            <div class="md:w-2/3">
+                <h3 class="text-2xl md:text-3xl font-bold mb-4" x-text="content[lang].aboutTitle"></h3>
+                <p class="text-base text-green-100 leading-relaxed mb-4" x-text="content[lang].aboutText"></p>
+                <div class="flex flex-wrap gap-2">
+                    <span class="bg-green-800 px-3 py-1 rounded-full text-xs font-semibold border border-green-700">100% Halal</span>
+                    <span class="bg-green-800 px-3 py-1 rounded-full text-xs font-semibold border border-green-700">Homemade</span>
+                </div>
+            </div>
+            <div class="text-8xl">👩‍🍳</div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer id="contact" class="bg-slate-900 text-slate-400 py-10 text-center text-sm">
+        <div class="container mx-auto px-4">
+            <h2 class="text-lg font-bold text-white mb-2">ZhaiSana<span class="text-orange-500">Foods</span></h2>
+            <p class="mb-2" x-text="content[lang].orderInstructions"></p>
+            
+            <div class="flex flex-col items-center gap-2 mt-4">
+                 <div class="flex items-center gap-2 text-slate-300">
+                    <span>📞</span>
+                    <span class="font-mono" x-text="contactPhone"></span>
+                </div>
+                <div class="flex gap-4 mt-2">
+                    <a href="https://m.me/zajsana.utegenova" target="_blank" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-full font-bold inline-flex items-center gap-2 transition text-sm">
+                        <span>💬</span> Messenger
+                    </a>
+                    <a :href="'sms:' + contactPhone" class="bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded-full font-bold inline-flex items-center gap-2 transition text-sm">
+                        <span>📱</span> SMS
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- OPTIMIZED SHOPPING CART SIDEBAR -->
+    <div x-show="showCart" 
+         class="fixed inset-0 z-50 flex justify-end"
+         style="display: none;">
+        
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+             x-show="showCart"
+             x-transition:enter="ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click="showCart = false"></div>
+
+        <!-- Cart Panel -->
+        <div class="relative w-full md:w-[600px] bg-white shadow-2xl h-full flex flex-col"
+             x-show="showCart"
+             x-transition:enter="transform transition ease-out duration-300"
+             x-transition:enter-start="translate-x-full"
+             x-transition:enter-end="translate-x-0"
+             x-transition:leave="transform transition ease-in duration-200"
+             x-transition:leave-start="translate-x-0"
+             x-transition:leave-end="translate-x-full">
+            
+            <!-- 1. Header (Compact) -->
+            <div class="flex-none p-4 border-b border-slate-200 bg-white flex justify-between items-center z-10">
+                <div class="flex items-center gap-3">
+                    <h2 class="text-xl font-bold text-slate-800" x-text="content[lang].yourCart"></h2>
+                    <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold" x-show="cartItemCount > 0">
+                        <span x-text="cartItemCount"></span> items
+                    </span>
+                </div>
+                <button @click="showCart = false" class="p-2 bg-slate-100 rounded-full hover:bg-slate-200 transition text-slate-500 hover:text-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- 2. Product List (LARGE AREA - Flex Grow) -->
+            <div class="flex-grow overflow-y-auto bg-slate-50 p-4 space-y-3">
+                <template x-if="cart.length === 0">
+                    <div class="flex flex-col items-center justify-center h-full text-slate-400">
+                        <span class="text-6xl mb-4 grayscale opacity-50">🛒</span>
+                        <p class="text-lg font-medium" x-text="content[lang].emptyCart"></p>
+                        <button @click="showCart = false" class="mt-4 text-green-600 font-semibold underline">Browse Menu</button>
+                    </div>
+                </template>
+
+                <template x-for="item in cart" :key="item.id">
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex items-center gap-4">
+                        <!-- Image -->
+                        <div class="w-16 h-16 bg-slate-50 rounded-md flex items-center justify-center text-3xl shrink-0" x-text="content[lang].products[item.id].emoji || item.emoji"></div>
+                        
+                        <!-- Info -->
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-base font-bold text-slate-900 truncate" x-text="content[lang].products[item.id].name"></h4>
+                            <div class="text-xs text-slate-500 mt-0.5">$<span x-text="item.price"></span> / <span x-text="item.unit"></span></div>
+                        </div>
+
+                        <!-- Totals & Controls -->
+                        <div class="flex items-center gap-4">
+                            <div class="text-right hidden sm:block">
+                                <div class="text-base font-bold text-green-700">$<span x-text="(item.price * item.quantity).toFixed(2)"></span></div>
+                            </div>
+                            
+                            <div class="flex flex-col items-end gap-1">
+                                <div class="flex items-center bg-slate-100 rounded-md border border-slate-200">
+                                    <button @click="updateQuantity(item.id, -1)" class="w-8 h-8 flex items-center justify-center text-slate-600 hover:text-red-500 hover:bg-white rounded-l-md transition font-bold">−</button>
+                                    <div class="w-8 text-center font-semibold text-sm text-slate-900" x-text="item.quantity"></div>
+                                    <button @click="updateQuantity(item.id, 1)" class="w-8 h-8 flex items-center justify-center text-green-700 hover:bg-white rounded-r-md transition font-bold">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- 3. Footer/Checkout (Compact Grid) -->
+            <div class="flex-none bg-white border-t border-slate-200 p-4 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)]" x-show="cart.length > 0">
+                
+                <!-- Totals Row -->
+                <div class="flex justify-between items-end mb-4 pb-3 border-b border-slate-100">
+                    <div>
+                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider" x-text="content[lang].subtotal"></p>
+                         <p class="text-xs text-slate-500 mt-0.5">Weight: <span x-text="totalWeight.toFixed(1)"></span>kg</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-slate-900">$<span x-text="cartTotal.toFixed(2)"></span></div>
+                        <div x-show="totalWeight >= 5" class="text-xs font-bold text-yellow-600 mt-1 bg-yellow-50 px-2 py-0.5 rounded-md inline-block">
+                             🎁 +2 Kefir Free
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                    <input type="text" x-model="customerName" :placeholder="content[lang].namePlaceholder"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-medium focus:ring-1 focus:ring-green-500 outline-none transition">
+                    <input type="text" x-model="deliveryAddress" :placeholder="content[lang].addressPlaceholder"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-medium focus:ring-1 focus:ring-green-500 outline-none transition">
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-3">
+                     <button @click="sendSMS()"
+                        :disabled="!isValidOrder"
+                        :class="isValidOrder ? 'bg-slate-800 hover:bg-slate-700 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'"
+                        class="py-3 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 text-center">
+                        <span>📱</span> <span x-text="content[lang].smsBtn"></span>
+                     </button>
+                     <button @click="sendFacebook()"
+                        :disabled="!isValidOrder"
+                        :class="isValidOrder ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'"
+                        class="py-3 rounded-lg font-bold text-sm transition flex items-center justify-center gap-2 text-center">
+                        <span>💬</span> <span x-text="content[lang].fbBtn"></span>
+                     </button>
+                </div>
+                <p class="text-[10px] text-slate-400 text-center mt-2" x-text="content[lang].fbNote"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function zhaisanaApp() {
+            return {
+                lang: 'en',
+                showCart: false,
+                cart: [],
+                customerName: '',
+                deliveryAddress: '',
+                contactPhone: '555-555-5555', // Replace with actual phone number
+                fbProfileUrl: 'https://m.me/zajsana.utegenova',
+                
+                navItems: [
+                    { id: 'products', label: { en: 'Products', ru: 'Продукция' } },
+                    { id: 'delivery', label: { en: 'Delivery', ru: 'Доставка' } },
+                    { id: 'about', label: { en: 'About Us', ru: 'О Нас' } },
+                    { id: 'contact', label: { en: 'Contact', ru: 'Контакты' } },
+                ],
+
+                products: {
+                    frozen: [
+                        { id: 'pelmeni', emoji: '🥟', price: 25, unit: 'kg' },
+                        { id: 'manti_meat', emoji: '🥙', price: 35, unit: 'kg' },
+                        { id: 'manti_potato', emoji: '🥙', price: 30, unit: 'kg' },
+                        { id: 'manti_pumpkin', emoji: '🥙', price: 30, unit: 'kg' },
+                        { id: 'vareniki', emoji: '🥟', price: 20, unit: 'kg' },
+                        { id: 'cutlets', emoji: '🍖', price: 30, unit: '10 pcs' },
+                        { id: 'meat_rolls', emoji: '🌯', price: 30, unit: 'kg' },
+                        { id: 'baursaki', emoji: '🍩', price: 15, unit: 'kg' },
+                        { id: 'assortment', emoji: '🍽️', price: 30, unit: 'kg' },
+                        { id: 'sauerkraut', emoji: '🥬', price: 3, unit: '250g' },
+                        { id: 'kefir', emoji: '🥛', price: 3, unit: '480ml' }
+                    ],
+                    cooked: [
+                        { id: 'pelmeni_cooked', emoji: '🍲', price: 30, unit: 'kg' },
+                        { id: 'manti_cooked', emoji: '🍜', price: 50, unit: 'kg' }
+                    ]
+                },
+                
+                content: {
+                    en: {
+                        heroTitle: 'HOMEMADE HALAL FOOD',
+                        heroSubtitle: 'Authentic, fresh, and made with love. 100% Halal beef with no preservatives.',
+                        shopNow: 'Shop Now',
+                        cart: 'Cart',
+                        yourCart: 'Your Order',
+                        frozenTitle: 'Frozen',
+                        cookedTitle: 'Hot & Ready',
+                        addToCart: 'Add',
+                        emptyCart: 'Your cart is empty',
+                        subtotal: 'Subtotal',
+                        freeKefir: 'Free: 2 Kefir bottles',
+                        namePlaceholder: 'Your Name',
+                        addressPlaceholder: 'Delivery Address',
+                        deliveryTitle: 'Delivery Options',
+                        freeDelivery: 'Free Local Delivery',
+                        freeDeliveryDetails: 'Orders 5kg+ within 10 miles',
+                        paidDelivery: 'Long Distance Delivery',
+                        paidDeliveryDetails: '$2/mile after 10 miles',
+                        deliveryTime: 'Delivery Hours',
+                        deliveryTimeDetails: 'Daily after 8:00 PM',
+                        aboutTitle: 'Our Story',
+                        aboutText: 'We are a family-owned business dedicated to bringing you the authentic taste of homemade food. All our products are made with 100% Halal beef, without any additives or preservatives. We cook with love and care!',
+                        orderInstructions: 'Order via SMS or Messenger:',
+                        smsBtn: 'SMS Order',
+                        fbBtn: 'Order via Facebook',
+                        fbNote: 'Details will be copied to clipboard to paste in chat.',
+                         products: {
+                            pelmeni: { name: 'Pelmeni', description: 'Handmade Beef Dumplings' },
+                            manti_meat: { name: 'Manti (Meat)', description: 'Steamed Beef Dumplings' },
+                            manti_potato: { name: 'Manti (Potato)', description: 'Vegetarian Potato Filling' },
+                            manti_pumpkin: { name: 'Manti (Pumpkin)', description: 'Sweet Pumpkin Filling' },
+                            vareniki: { name: 'Vareniki (Pierogies)', description: 'Potato/Cheese Dumplings' },
+                            cutlets: { name: 'Beef Cutlets', description: '10 juicy patties' },
+                            meat_rolls: { name: 'Meat Rolls', description: 'Layered Dough Orozamo' },
+                            baursaki: { name: 'Baursaki', description: 'Fried Dough' },
+                            assortment: { name: 'Tasting Mix', description: 'Pelmeni + Meatballs' },
+                            sauerkraut: { name: 'Sauerkraut', description: 'Crunchy fermented cabbage' },
+                            kefir: { name: 'Kefir', description: 'Probiotic Drink (480ml)' },
+                            pelmeni_cooked: { name: 'Cooked Pelmeni', description: 'Boiled & Buttered' },
+                            manti_cooked: { name: 'Cooked Manti', description: 'Steamed Hot' }
+                        }
+                    },
+                    ru: {
+                        heroTitle: 'ДОМАШНИЕ ПОЛУФАБРИКАТЫ — 100% ХАЛЯЛЬ!',
+                        heroSubtitle: 'Аутентичные рецепты, 100% халяльная говядина, без консервантов.',
+                        shopNow: 'Заказать',
+                        cart: 'Корзина',
+                        yourCart: 'Ваш Заказ',
+                        frozenTitle: 'Заморозка',
+                        cookedTitle: 'Горячее',
+                        addToCart: 'В Корзину',
+                        emptyCart: 'Корзина пуста',
+                        subtotal: 'Итого',
+                        freeKefir: 'Подарок: 2 бутылки кефира',
+                        namePlaceholder: 'Ваше Имя',
+                        addressPlaceholder: 'Адрес Доставки',
+                        deliveryTitle: 'Доставка',
+                        freeDelivery: 'Бесплатно (10 миль)',
+                        freeDeliveryDetails: 'При заказе от 5кг',
+                        paidDelivery: 'Дальняя Доставка',
+                        paidDeliveryDetails: '$2 за милю после 10-й',
+                        deliveryTime: 'Время Доставки',
+                        deliveryTimeDetails: 'После 20:00',
+                        aboutTitle: 'О Нас',
+                        aboutText: 'Мы - семейный бизнес, который стремится принести вам подлинный вкус домашней еды. Мы готовим по старинным семейным рецептам. Все наши продукты готовятся из 100% халяльной говядины, без каких-либо добавок и консервантов.',
+                        orderInstructions: 'Оформить заказ:',
+                        smsBtn: 'Заказать по SMS',
+                        fbBtn: 'Заказать через Facebook',
+                        fbNote: 'Детали скопируются, вставьте их в чат.',
+                        products: {
+                            pelmeni: { name: 'Пельмени', description: 'Ручная лепка, говядина' },
+                            manti_meat: { name: 'Манты (Мясо)', description: 'Традиционные' },
+                            manti_potato: { name: 'Манты (Картошка)', description: 'Вегетарианские' },
+                            manti_pumpkin: { name: 'Манты (Тыква)', description: 'Сладкие' },
+                            vareniki: { name: 'Вареники', description: 'С картошкой' },
+                            cutlets: { name: 'Котлеты', description: 'Говяжьи (10 шт)' },
+                            meat_rolls: { name: 'Мясные Рулеты', description: 'Орозамо' },
+                            baursaki: { name: 'Баурсаки', description: 'Традиционные' },
+                            assortment: { name: 'Ассорти', description: 'Пельмени + фрикадельки' },
+                            sauerkraut: { name: 'Квашеная Капуста', description: 'Хрустящая' },
+                            kefir: { name: 'Кефир', description: 'Домашний (480мл)' },
+                            pelmeni_cooked: { name: 'Варёные Пельмени', description: 'С маслом' },
+                            manti_cooked: { name: 'Варёные Манты', description: 'На пару' }
+                        }
+                    }
+                },
+                
+                scrollToSection(id) {
+                    const element = document.getElementById(id);
+                    if(element) {
+                        const headerOffset = 80;
+                        const elementPosition = element.getBoundingClientRect().top;
+                        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+                        window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+                    }
+                },
+                
+                get cartItemCount() {
+                    return this.cart.reduce((sum, item) => sum + item.quantity, 0);
+                },
+                
+                get cartTotal() {
+                    return this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                },
+                
+                get totalWeight() {
+                    return this.cart.reduce((sum, item) => {
+                        let weight = item.quantity;
+                        if (item.unit.includes('pcs')) weight = item.quantity * 0.5; 
+                        if (item.unit.includes('250g')) weight = item.quantity * 0.25;
+                        if (item.unit.includes('ml')) weight = item.quantity * 0.5; 
+                        return sum + weight;
+                    }, 0);
+                },
+
+                get isValidOrder() {
+                    return this.cart.length > 0 && this.customerName.trim().length > 0 && this.deliveryAddress.trim().length > 0;
+                },
+                
+                getItemQuantity(id) {
+                    const item = this.cart.find(p => p.id === id);
+                    return item ? item.quantity : 0;
+                },
+
+                addToCart(product) {
+                    const existingItem = this.cart.find(item => item.id === product.id);
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        this.cart.push({ ...product, quantity: 1 });
+                    }
+                },
+                
+                removeFromCart(productId) {
+                    this.cart = this.cart.filter(item => item.id !== productId);
+                },
+                
+                updateQuantity(productId, change) {
+                    const item = this.cart.find(i => i.id === productId);
+                    if (item) {
+                        item.quantity += change;
+                        if (item.quantity <= 0) {
+                            this.removeFromCart(productId);
+                        }
+                    }
+                },
+                
+                generateOrderText() {
+                    let text = `Order for ${this.customerName}\nAddress: ${this.deliveryAddress}\n\n`;
+                    this.cart.forEach(item => {
+                        const name = this.content[this.lang].products[item.id].name;
+                        text += `• ${name} (${item.quantity})\n`;
+                    });
+                    text += `\nTotal: $${this.cartTotal.toFixed(2)}`;
+                    if (this.totalWeight >= 5) text += `\n+ FREE Bonus: 2 Kefir`;
+                    return text;
+                },
+                
+                sendSMS() {
+                    const ua = navigator.userAgent.toLowerCase();
+                    const sep = ua.indexOf("iphone") > -1 ? "&" : "?";
+                    const phone = this.contactPhone.replace(/[^0-9]/g, '');
+                    window.location.href = `sms:${phone}${sep}body=${encodeURIComponent(this.generateOrderText())}`;
+                },
+                
+                async sendFacebook() {
+                    try {
+                        await navigator.clipboard.writeText(this.generateOrderText());
+                        const msg = this.lang === 'en' 
+                            ? 'Order details copied! Opening Messenger - please PASTE the details there.' 
+                            : 'Детали заказа скопированы! Открываем Messenger - пожалуйста, ВСТАВЬТЕ текст туда.';
+                        alert(msg);
+                    } catch (e) {
+                        console.error(e);
+                    }
+                    window.open(this.fbProfileUrl, '_blank');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
